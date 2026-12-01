@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f5f0">
+    <title>Savings planner</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <main class="shell">
+        <header class="topbar">
+            <a class="brand" href="{{ url_for('index') }}" aria-label="Savings planner home">
+                <span class="brand-icon" aria-hidden="true">$</span>
+                <span>nest egg<span class="brand-dot">.</span></span>
+            </a>
+            <div class="account-actions">
+                <span class="top-note"><span class="live-dot"></span> {{ username }}</span>
+                <form action="{{ url_for('logout') }}" method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="sign-out" type="submit">Sign out</button>
+                </form>
+            </div>
+        </header>
+
+        <section class="intro">
+            <div>
+                <p class="eyebrow">A little at a time</p>
+                <h1>Make room for<br><em>what matters.</em></h1>
+                <p class="intro-copy">Set a target, choose a rhythm, and watch your next big thing get closer.</p>
+            </div>
+            <div class="intro-art" aria-hidden="true">
+                <div class="sun"></div>
+                <div class="hill hill-back"></div>
+                <div class="hill hill-front"></div>
+                <div class="art-label">small steps<br><strong>add up</strong></div>
+            </div>
+        </section>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="notices" role="status">
+                    {% for category, message in messages %}
+                        <div class="notice {{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <section class="layout">
+            <aside class="side-column">
+                <section class="panel create-panel">
+                    <div class="section-kicker"><span>01</span> New goal</div>
+                    <h2>What are you saving for?</h2>
+                    <p class="muted">Give your goal a name and a number to aim for.</p>
+                    <form action="{{ url_for('create_goal') }}" method="post" class="stack-form">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <label>Goal name
+                            <input name="name" type="text" maxlength="80" placeholder="e.g. A new laptop" required>
+                        </label>
+                        <div class="field-row">
+                            <label>Target amount
+                                <span class="input-affix"><span>$</span><input name="target_amount" type="number" min="0.01" step="0.01" placeholder="1,200" required></span>
+                            </label>
+                            <label>Already saved
+                                <span class="input-affix"><span>$</span><input name="starting_amount" type="number" min="0" step="0.01" value="0"></span>
+                            </label>
+                        </div>
+                        <div class="field-row">
+                            <label>Deposit amount
+                                <span class="input-affix"><span>$</span><input name="deposit_amount" type="number" min="0" step="0.01" placeholder="50"></span>
+                            </label>
+                            <label>How often?
+                                <select name="frequency" required>
+                                    {% for value, label in frequencies.items() %}
+                                        <option value="{{ value }}">{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                            </label>
+                        </div>
+                        <label>Target date <span class="optional">optional</span>
+                            <input name="target_date" type="date" min="{{ tomorrow }}">
+                        </label>
+                        <button class="button button-primary" type="submit">Create savings goal <span aria-hidden="true">→</span></button>
+                    </form>
+                </section>
+
+                <section class="panel compare-panel">
+                    <div class="section-kicker"><span>02</span> Try different plans</div>
+                    <h2>Compare scenarios</h2>
+                    <p class="muted">See how changing the amount or frequency shifts your finish line.</p>
+                    {% if goals %}
+                        <form action="{{ url_for('compare') }}" method="post" class="stack-form">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <label>Goal
+                                <select name="goal_id" required>
+                                    {% for goal in goals %}
+                                        <option value="{{ goal.id }}" {% if compare_values.get('goal_id', '')|string == goal.id|string %}selected{% endif %}>{{ goal.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </label>
+                            <div class="scenario-fields">
+                                {% for code, title in [('a', 'Scenario A'), ('b', 'Scenario B')] %}
+                                    <div class="scenario-field">
+                                        <strong>{{ title }}</strong>
+                                        <span class="input-affix"><span>$</span><input name="amount_{{ code }}" type="number" min="0.01" step="0.01" placeholder="{% if code == 'a' %}50{% else %}100{% endif %}" value="{{ compare_values.get('amount_' ~ code, '') }}" required></span>
+                                        <select name="frequency_{{ code }}" aria-label="{{ title }} frequency">
+                                            {% for value, label in frequencies.items() %}
+                                                <option value="{{ value }}" {% if compare_values.get('frequency_' ~ code, 'weekly' if code == 'a' else 'monthly') == value %}selected{% endif %}>{{ label }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                            <button class="button button-outline" type="submit">Compare timelines <span aria-hidden="true">↗</span></button>
+                        </form>
+                    {% else %}
+                        <p class="empty-hint">Create a goal first to compare savings plans.</p>
+                    {% endif %}
+                </section>
+            </aside>
+
+            <section class="goals-column" aria-label="Your savings goals">
+                <div class="goals-heading">
+                    <div>
+                        <div class="section-kicker"><span>03</span> Your plan</div>
+                        <h2>Goals in progress <span class="goal-count">{{ goals|length }}</span></h2>
+                    </div>
+                    {% if goals %}<span class="heading-note">One deposit at a time.</span>{% endif %}
+                </div>
+
+                {% if compare_result %}
+                    <section class="comparison-result panel" aria-live="polite">
+                        <div>
+                            <div class="section-kicker"><span>↗</span> Scenario comparison</div>
+                            <h3>{{ compare_result.goal_name }}</h3>
+                        </div>
+                        <div class="scenario-results">
+                            {% for scenario in compare_result.scenarios %}
+                                <div class="scenario-result">
+                                    <span>{{ scenario.label }}</span>
+                                    <strong>{{ scenario.amount_cents|money }} <small>/ {{ scenario.frequency|lower }}</small></strong>
+                                    <span>Target reached <b>{{ scenario.eta }}</b></span>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </section>
+                {% endif %}
+
+                {% if goals %}
+                    <div class="goal-list">
+                        {% for goal in goals %}
+                            <article class="goal-card">
+                                <div class="goal-top">
+                                    <div>
+                                        <div class="goal-label"><span class="goal-symbol" aria-hidden="true">{{ goal.name[:1]|upper }}</span> Saving for</div>
+                                        <h3>{{ goal.name }}</h3>
+                                    </div>
+                                    <form action="{{ url_for('delete_goal', goal_id=goal.id) }}" method="post" onsubmit="return confirm('Delete this goal and its deposit history?');">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button class="icon-button" type="submit" aria-label="Delete {{ goal.name }}">×</button>
+                                    </form>
+                                </div>
+                                <div class="amount-row">
+                                    <strong>{{ goal.balance_cents|money }}</strong>
+                                    <span>of {{ goal.target_cents|money }}</span>
+                                    <b>{{ "%.0f"|format(goal.progress) }}%</b>
+                                </div>
+                                <div class="progress-track" role="progressbar" aria-label="{{ goal.name }} savings progress" aria-valuenow="{{ goal.progress|round|int }}" aria-valuemin="0" aria-valuemax="100">
+                                    <span style="width: {{ goal.progress }}%"></span>
+                                </div>
+
+                                <div class="goal-stats">
+                                    <div><span>Still to go</span><strong>{{ goal.remaining_cents|money }}</strong></div>
+                                    <div><span>Estimated finish</span><strong>{% if goal.eta %}{{ goal.eta.strftime('%b %d, %Y') }}{% else %}Add a deposit plan{% endif %}</strong></div>
+                                    {% if goal.target_date %}
+                                        <div class="required-stat"><span>Needed per deposit</span><strong>{% if goal.required_cents is not none %}{{ goal.required_cents|money }}{% else %}More time needed{% endif %}</strong></div>
+                                    {% endif %}
+                                </div>
+
+                                <div class="chart-block">
+                                    <div class="chart-title">
+                                        <div><strong>Progress outlook</strong><span>Actual savings and planned pace</span></div>
+                                        <div class="chart-legend"><span><i></i> Saved</span><span><i></i> Planned</span></div>
+                                    </div>
+                                    <svg class="progress-chart" viewBox="0 0 640 205" role="img" aria-label="Savings progress chart for {{ goal.name }}">
+                                        <line x1="42" y1="18" x2="614" y2="18" class="chart-grid"></line>
+                                        <line x1="42" y1="93" x2="614" y2="93" class="chart-grid"></line>
+                                        <line x1="42" y1="168" x2="614" y2="168" class="chart-axis"></line>
+                                        <polyline points="{{ goal.chart.actual }}" class="chart-actual"></polyline>
+                                        <polyline points="{{ goal.chart.projected }}" class="chart-projected"></polyline>
+                                        <circle cx="{{ goal.chart.today_marker.split(',')[0] }}" cy="{{ goal.chart.today_marker.split(',')[1] }}" r="4" class="chart-current"></circle>
+                                        <text x="42" y="194">{{ goal.chart.start_label }}</text>
+                                        <text x="614" y="194" text-anchor="end">{{ goal.chart.end_label }}</text>
+                                        <text x="611" y="14" text-anchor="end">TARGET</text>
+                                    </svg>
+                                </div>
+
+                                <div class="milestones">
+                                    <div class="milestone-heading"><strong>Milestones</strong><span>Based on your current plan</span></div>
+                                    <div class="milestone-row">
+                                        {% for milestone in goal.milestones %}
+                                            <div class="milestone {% if milestone.date == 'Reached' %}reached{% endif %}">
+                                                <span class="milestone-dot"></span>
+                                                <strong>{{ milestone.percent }}%</strong>
+                                                <span>{{ milestone.amount_cents|money }}</span>
+                                                <small>{{ milestone.date }}</small>
+                                            </div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+
+                                <div class="goal-actions">
+                                    <form action="{{ url_for('add_deposit', goal_id=goal.id) }}" method="post" class="deposit-form">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <label class="sr-only" for="deposit-{{ goal.id }}">Deposit amount</label>
+                                        <span class="input-affix"><span>$</span><input id="deposit-{{ goal.id }}" name="amount" type="number" min="0.01" step="0.01" placeholder="Add deposit" required></span>
+                                        <input name="deposited_on" type="hidden" value="{{ today }}">
+                                        <button class="button button-primary" type="submit">Log deposit</button>
+                                    </form>
+                                    <details class="edit-plan">
+                                        <summary>Edit plan</summary>
+                                        <form action="{{ url_for('update_plan', goal_id=goal.id) }}" method="post" class="plan-form">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <label>Deposit
+                                                <span class="input-affix"><span>$</span><input name="deposit_amount" type="number" min="0" step="0.01" value="{{ '%.2f'|format(goal.planned_cents / 100) }}" required></span>
+                                            </label>
+                                            <label>Frequency
+                                                <select name="frequency">
+                                                    {% for value, label in frequencies.items() %}
+                                                        <option value="{{ value }}" {% if goal.frequency == value %}selected{% endif %}>{{ label }}</option>
+                                                    {% endfor %}
+                                                </select>
+                                            </label>
+                                            <label>Target date
+                                                <input name="target_date" type="date" min="{{ tomorrow }}" value="{{ goal.target_date or '' }}">
+                                            </label>
+                                            <button class="button button-outline" type="submit">Save plan</button>
+                                        </form>
+                                    </details>
+                                </div>
+                            </article>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <div class="empty-icon" aria-hidden="true">✳</div>
+                        <h3>Your next goal starts here.</h3>
+                        <p>Add something you’re looking forward to and we’ll help turn it into a plan.</p>
+                    </div>
+                {% endif %}
+            </section>
+        </section>
+        <footer>Built for your future self <span>·</span> Your savings are stored on this device.</footer>
+    </main>
+</body>
+</html>

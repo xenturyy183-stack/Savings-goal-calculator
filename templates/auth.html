@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f5f0">
+    <title>{% if mode == "register" %}Create account{% else %}Sign in{% endif %} · Savings planner</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <main class="auth-shell">
+        <header class="topbar">
+            <a class="brand" href="{{ url_for('login') }}" aria-label="Savings planner">
+                <span class="brand-icon" aria-hidden="true">$</span>
+                <span>nest egg<span class="brand-dot">.</span></span>
+            </a>
+        </header>
+        <section class="auth-card">
+            <p class="eyebrow">{% if mode == "register" %}A fresh start{% else %}Welcome back{% endif %}</p>
+            <h1>{% if mode == "register" %}Create your account{% else %}Sign in to your goals{% endif %}</h1>
+            <p class="auth-copy">
+                {% if mode == "register" %}
+                    Your savings plans are private to your account.
+                {% else %}
+                    Pick up where your savings plan left off.
+                {% endif %}
+            </p>
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="notices" role="status">
+                        {% for category, message in messages %}
+                            <div class="notice {{ category }}">{{ message }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+            <form class="auth-form" method="post" action="{{ url_for('create_account' if mode == 'register' else 'sign_in') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <label>Username
+                    <input name="username" type="text" minlength="3" maxlength="30" autocomplete="username" required autofocus>
+                </label>
+                <label>Password
+                    <input name="password" type="password" minlength="{% if mode == 'register' %}10{% else %}1{% endif %}" maxlength="128" autocomplete="{% if mode == 'register' %}new-password{% else %}current-password{% endif %}" required>
+                </label>
+                <button class="button button-primary" type="submit">{% if mode == "register" %}Create account{% else %}Sign in{% endif %} <span aria-hidden="true">→</span></button>
+            </form>
+            {% if mode == "register" %}
+                <p class="auth-switch">Already have an account? <a href="{{ url_for('login') }}">Sign in</a></p>
+                <p class="auth-footnote">Usernames use 3–30 letters, numbers, dots, dashes, or underscores. Passwords must be at least 10 characters.</p>
+            {% else %}
+                <p class="auth-switch">New here? <a href="{{ url_for('register') }}">Create an account</a></p>
+            {% endif %}
+        </section>
+    </main>
+</body>
+</html>
