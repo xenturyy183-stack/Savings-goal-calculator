@@ -4,8 +4,12 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f5f5f0">
+    <meta name="description" content="Plan savings goals, track deposits, and see when you will reach your target.">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
     <title>{% if mode == "register" %}Create account{% else %}Sign in{% endif %} · Savings planner</title>
     <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
 </head>
 <body>
     <main class="auth-shell">
@@ -14,6 +18,7 @@
                 <span class="brand-icon" aria-hidden="true">$</span>
                 <span>nest egg<span class="brand-dot">.</span></span>
             </a>
+            <button class="install-app" type="button" hidden>Install app</button>
         </header>
         <section class="auth-card">
             <p class="eyebrow">{% if mode == "register" %}A fresh start{% else %}Welcome back{% endif %}</p>
@@ -52,9 +57,6 @@
             {% endif %}
             {% if android_app_available %}
                 <p class="auth-switch"><a href="{{ url_for('download_mobile_app') }}">Download the Android app</a></p>
-            {% endif %}
-            {% if desktop_app_available %}
-                <p class="auth-switch"><a href="{{ url_for('download_desktop_app') }}">Download the Windows desktop app</a></p>
             {% endif %}
         </section>
     </main>

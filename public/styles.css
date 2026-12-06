@@ -175,8 +175,9 @@ footer span { padding: 0 4px; color: var(--orange); }
 .account-actions form { margin: 0; }
 .sign-out { border: 0; padding: 8px 0; background: transparent; color: var(--green); font-size: .75rem; font-weight: 700; }
 .sign-out:hover { color: var(--green-dark); }
-.download-app { border: 1px solid #cfe0d3; border-radius: 8px; padding: 8px 11px; color: var(--green); font-size: .72rem; font-weight: 700; white-space: nowrap; }
-.download-app:hover { background: var(--green-soft); }
+.install-app { border: 1px solid #cfe0d3; border-radius: 8px; padding: 8px 11px; background: white; color: var(--green); font-size: .72rem; font-weight: 700; white-space: nowrap; }
+.install-app:hover { background: var(--green-soft); }
+.install-app[hidden] { display: none; }
 .auth-shell { width: min(460px, calc(100% - 32px)); margin: 0 auto; padding: 24px 0 45px; }
 .auth-shell .topbar { height: 66px; }
 .auth-card { margin-top: 56px; padding: 30px; border: 1px solid var(--line); border-radius: 17px; background: white; box-shadow: 0 12px 35px rgba(34, 65, 48, .06); }

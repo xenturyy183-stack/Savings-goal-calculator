@@ -202,44 +202,45 @@ class SavingsPlannerTests(unittest.TestCase):
                 self.assertEqual(response.status_code, 302)
                 self.assertEqual(response.location, savings_app.ANDROID_APP_URL)
 
-    def test_windows_desktop_app_download_is_public_and_conditional(self):
-        anonymous = savings_app.app.test_client()
-        desktop_path = Path(self.temp_dir.name) / "SavingsGoalPlanner.cmd"
-        with patch.object(savings_app, "DESKTOP_APP_FILE", desktop_path):
-            with patch.dict("os.environ", {"VERCEL": "", "VERCEL_ENV": ""}):
-                unavailable = anonymous.get("/download/desktop-app")
-            unavailable_status = unavailable.status_code
-            unavailable.close()
-            self.assertEqual(unavailable_status, 404)
+    def test_installable_app_assets_are_public(self):
+        manifest_response = self.client.get("/manifest.webmanifest")
+        self.assertEqual(manifest_response.status_code, 200)
+        manifest = manifest_response.get_json()
+        self.assertEqual(manifest["display"], "standalone")
+        self.assertEqual(manifest["start_url"], "/login")
+        self.assertEqual(
+            {icon["sizes"] for icon in manifest["icons"] if icon["type"] == "image/png"},
+            {"192x192", "512x512"},
+        )
+        manifest_response.close()
 
-            desktop_path.write_text("@echo off\r\n", encoding="ascii")
-            login_page = anonymous.get("/login")
-            self.assertIn("Download the Windows desktop app", login_page.get_data(as_text=True))
-            login_page.close()
+        for path in (
+            "/app.js",
+            "/offline.html",
+            "/icons/icon.svg",
+            "/icons/icon-192.png",
+            "/icons/icon-512.png",
+        ):
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 200)
+                response.close()
 
-            dashboard = self.client.get("/")
-            self.assertIn("Windows app", dashboard.get_data(as_text=True))
-            dashboard.close()
+        service_worker = self.client.get("/service-worker.js")
+        self.assertEqual(service_worker.status_code, 200)
+        self.assertIn("no-cache", service_worker.headers["Cache-Control"])
+        self.assertIn("/offline.html", service_worker.get_data(as_text=True))
+        service_worker.close()
 
-            response = anonymous.get("/download/desktop-app")
-            self.assertEqual(response.status_code, 200)
-            self.assertEqual(response.mimetype, "application/octet-stream")
-            self.assertIn("SavingsGoalPlanner.cmd", response.headers["Content-Disposition"])
-            self.assertEqual(response.headers["Cache-Control"], "private, no-store")
-            response.close()
+        login_page = savings_app.app.test_client().get("/login")
+        login_html = login_page.get_data(as_text=True)
+        self.assertIn('rel="manifest"', login_html)
+        self.assertIn("Install app", login_html)
+        login_page.close()
 
-    def test_vercel_windows_app_download_uses_public_static_file(self):
-        desktop_path = Path(self.temp_dir.name) / "not-bundled.cmd"
-        with patch.object(savings_app, "DESKTOP_APP_FILE", desktop_path):
-            with patch.dict("os.environ", {"VERCEL": "1"}, clear=False):
-                self.assertTrue(
-                    savings_app.inject_template_helpers()["desktop_app_available"]
-                )
-                with savings_app.app.test_request_context("/download/desktop-app"):
-                    response = savings_app.download_desktop_app()
-                self.assertEqual(response.status_code, 302)
-                self.assertEqual(response.location, savings_app.DESKTOP_APP_URL)
-
+        dashboard = self.client.get("/")
+        self.assertIn("Install app", dashboard.get_data(as_text=True))
+        dashboard.close()
     def test_vercel_requires_a_persistent_database(self):
         savings_app.app.extensions.pop("savings_database_initialized", None)
         with patch.dict(
