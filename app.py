@@ -18,6 +18,8 @@ PROJECT_DIR = Path(__file__).resolve().parent
 DATABASE_FILE = Path(os.environ.get("SAVINGS_DATABASE", PROJECT_DIR / "savings.sqlite3"))
 ANDROID_APP_FILE = PROJECT_DIR / "public" / "downloads" / "savings-goal-calculator.apk"
 ANDROID_APP_URL = "/downloads/savings-goal-calculator.apk"
+DESKTOP_APP_FILE = PROJECT_DIR / "public" / "downloads" / "SavingsGoalPlanner.cmd"
+DESKTOP_APP_URL = "/downloads/SavingsGoalPlanner.cmd"
 FREQUENCIES = {"weekly": "Weekly", "biweekly": "Every two weeks", "monthly": "Monthly"}
 MAX_AMOUNT_CENTS = 9_000_000_000_000_000
 
@@ -145,6 +147,8 @@ def inject_template_helpers():
         "csrf_token": csrf_token,
         "frequencies": FREQUENCIES,
         "android_app_available": ANDROID_APP_FILE.is_file()
+        or bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV")),
+        "desktop_app_available": DESKTOP_APP_FILE.is_file()
         or bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV")),
     }
 
@@ -496,6 +500,24 @@ def download_mobile_app():
         mimetype="application/vnd.android.package-archive",
         as_attachment=True,
         download_name="savings-goal-calculator.apk",
+        conditional=True,
+    )
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
+
+
+@app.get("/download/desktop-app")
+def download_desktop_app():
+    if not DESKTOP_APP_FILE.is_file():
+        if os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"):
+            return redirect(DESKTOP_APP_URL)
+        return "The Windows desktop app download is not available yet.", 404
+    response = send_from_directory(
+        DESKTOP_APP_FILE.parent,
+        DESKTOP_APP_FILE.name,
+        mimetype="application/octet-stream",
+        as_attachment=True,
+        download_name="SavingsGoalPlanner.cmd",
         conditional=True,
     )
     response.headers["Cache-Control"] = "private, no-store"

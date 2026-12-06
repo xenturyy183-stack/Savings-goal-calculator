@@ -15,6 +15,9 @@
                 <span>nest egg<span class="brand-dot">.</span></span>
             </a>
             <div class="account-actions">
+                {% if desktop_app_available %}
+                    <a class="download-app" href="{{ url_for('download_desktop_app') }}">Windows app</a>
+                {% endif %}
                 <span class="top-note"><span class="live-dot"></span> {{ username }}</span>
                 <form action="{{ url_for('logout') }}" method="post">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

@@ -53,6 +53,9 @@
             {% if android_app_available %}
                 <p class="auth-switch"><a href="{{ url_for('download_mobile_app') }}">Download the Android app</a></p>
             {% endif %}
+            {% if desktop_app_available %}
+                <p class="auth-switch"><a href="{{ url_for('download_desktop_app') }}">Download the Windows desktop app</a></p>
+            {% endif %}
         </section>
     </main>
 </body>

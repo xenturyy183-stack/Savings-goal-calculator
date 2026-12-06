@@ -202,6 +202,44 @@ class SavingsPlannerTests(unittest.TestCase):
                 self.assertEqual(response.status_code, 302)
                 self.assertEqual(response.location, savings_app.ANDROID_APP_URL)
 
+    def test_windows_desktop_app_download_is_public_and_conditional(self):
+        anonymous = savings_app.app.test_client()
+        desktop_path = Path(self.temp_dir.name) / "SavingsGoalPlanner.cmd"
+        with patch.object(savings_app, "DESKTOP_APP_FILE", desktop_path):
+            with patch.dict("os.environ", {"VERCEL": "", "VERCEL_ENV": ""}):
+                unavailable = anonymous.get("/download/desktop-app")
+            unavailable_status = unavailable.status_code
+            unavailable.close()
+            self.assertEqual(unavailable_status, 404)
+
+            desktop_path.write_text("@echo off\r\n", encoding="ascii")
+            login_page = anonymous.get("/login")
+            self.assertIn("Download the Windows desktop app", login_page.get_data(as_text=True))
+            login_page.close()
+
+            dashboard = self.client.get("/")
+            self.assertIn("Windows app", dashboard.get_data(as_text=True))
+            dashboard.close()
+
+            response = anonymous.get("/download/desktop-app")
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.mimetype, "application/octet-stream")
+            self.assertIn("SavingsGoalPlanner.cmd", response.headers["Content-Disposition"])
+            self.assertEqual(response.headers["Cache-Control"], "private, no-store")
+            response.close()
+
+    def test_vercel_windows_app_download_uses_public_static_file(self):
+        desktop_path = Path(self.temp_dir.name) / "not-bundled.cmd"
+        with patch.object(savings_app, "DESKTOP_APP_FILE", desktop_path):
+            with patch.dict("os.environ", {"VERCEL": "1"}, clear=False):
+                self.assertTrue(
+                    savings_app.inject_template_helpers()["desktop_app_available"]
+                )
+                with savings_app.app.test_request_context("/download/desktop-app"):
+                    response = savings_app.download_desktop_app()
+                self.assertEqual(response.status_code, 302)
+                self.assertEqual(response.location, savings_app.DESKTOP_APP_URL)
+
     def test_vercel_requires_a_persistent_database(self):
         savings_app.app.extensions.pop("savings_database_initialized", None)
         with patch.dict(
