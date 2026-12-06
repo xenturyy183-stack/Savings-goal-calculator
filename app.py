@@ -17,6 +17,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 PROJECT_DIR = Path(__file__).resolve().parent
 DATABASE_FILE = Path(os.environ.get("SAVINGS_DATABASE", PROJECT_DIR / "savings.sqlite3"))
 ANDROID_APP_FILE = PROJECT_DIR / "public" / "downloads" / "savings-goal-calculator.apk"
+ANDROID_APP_URL = "/downloads/savings-goal-calculator.apk"
 FREQUENCIES = {"weekly": "Weekly", "biweekly": "Every two weeks", "monthly": "Monthly"}
 MAX_AMOUNT_CENTS = 9_000_000_000_000_000
 
@@ -143,7 +144,8 @@ def inject_template_helpers():
     return {
         "csrf_token": csrf_token,
         "frequencies": FREQUENCIES,
-        "android_app_available": ANDROID_APP_FILE.is_file(),
+        "android_app_available": ANDROID_APP_FILE.is_file()
+        or bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV")),
     }
 
 
@@ -485,6 +487,8 @@ def stylesheet():
 @app.get("/download/mobile-app")
 def download_mobile_app():
     if not ANDROID_APP_FILE.is_file():
+        if os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"):
+            return redirect(ANDROID_APP_URL)
         return "The Android app download is not available yet.", 404
     response = send_from_directory(
         ANDROID_APP_FILE.parent,
