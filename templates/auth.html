@@ -50,6 +50,9 @@
             {% else %}
                 <p class="auth-switch">New here? <a href="{{ url_for('register') }}">Create an account</a></p>
             {% endif %}
+            {% if android_app_available %}
+                <p class="auth-switch"><a href="{{ url_for('download_mobile_app') }}">Download the Android app</a></p>
+            {% endif %}
         </section>
     </main>
 </body>

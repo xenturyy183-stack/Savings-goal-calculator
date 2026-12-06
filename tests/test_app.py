@@ -165,6 +165,30 @@ class SavingsPlannerTests(unittest.TestCase):
         self.assertEqual(response.status_code, 401)
         self.assertIn("Username or password is incorrect", response.get_data(as_text=True))
 
+    def test_android_app_download_is_public_and_conditional(self):
+        anonymous = savings_app.app.test_client()
+        apk_path = Path(self.temp_dir.name) / "savings-goal-calculator.apk"
+        with patch.object(savings_app, "ANDROID_APP_FILE", apk_path):
+            unavailable = anonymous.get("/download/mobile-app")
+            unavailable_status = unavailable.status_code
+            unavailable.close()
+            self.assertEqual(unavailable_status, 404)
+
+            apk_path.write_bytes(b"test apk")
+            login_page = anonymous.get("/login")
+            self.assertIn("Download the Android app", login_page.get_data(as_text=True))
+            login_page.close()
+
+            response = anonymous.get("/download/mobile-app")
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(
+                response.mimetype,
+                "application/vnd.android.package-archive",
+            )
+            self.assertIn("savings-goal-calculator.apk", response.headers["Content-Disposition"])
+            self.assertEqual(response.headers["Cache-Control"], "private, no-store")
+            response.close()
+
     def test_vercel_requires_a_persistent_database(self):
         savings_app.app.extensions.pop("savings_database_initialized", None)
         with patch.dict(

@@ -6,3 +6,6 @@ __pycache__/
 *.py[cod]
 *.sqlite3
 .vercel/
+android/.gradle/
+android/local.properties
+android/**/build/
