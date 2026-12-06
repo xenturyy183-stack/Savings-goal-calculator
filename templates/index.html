@@ -19,7 +19,7 @@
                 <span>nest egg<span class="brand-dot">.</span></span>
             </a>
             <div class="account-actions">
-                <button class="install-app" type="button" hidden>Install app</button>
+                <button class="install-app" type="button" data-android-apk="{{ 'true' if android_app_available else 'false' }}">Install app</button>
                 <span class="top-note"><span class="live-dot"></span> {{ username }}</span>
                 <form action="{{ url_for('logout') }}" method="post">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -27,6 +27,7 @@
                 </form>
             </div>
         </header>
+        <p class="install-help" role="status" hidden>In Microsoft Edge, open Settings and more &gt; Apps &gt; Install this site as an app. On iPhone or iPad, use Share &gt; Add to Home Screen.</p>
 
         <section class="intro">
             <div>

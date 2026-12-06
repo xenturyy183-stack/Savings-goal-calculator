@@ -18,8 +18,9 @@
                 <span class="brand-icon" aria-hidden="true">$</span>
                 <span>nest egg<span class="brand-dot">.</span></span>
             </a>
-            <button class="install-app" type="button" hidden>Install app</button>
+            <button class="install-app" type="button" data-android-apk="{{ 'true' if android_app_available else 'false' }}">Install app</button>
         </header>
+        <p class="install-help" role="status" hidden>In Microsoft Edge, open Settings and more &gt; Apps &gt; Install this site as an app. On iPhone or iPad, use Share &gt; Add to Home Screen.</p>
         <section class="auth-card">
             <p class="eyebrow">{% if mode == "register" %}A fresh start{% else %}Welcome back{% endif %}</p>
             <h1>{% if mode == "register" %}Create your account{% else %}Sign in to your goals{% endif %}</h1>
@@ -54,9 +55,6 @@
                 <p class="auth-footnote">Usernames use 3–30 letters, numbers, dots, dashes, or underscores. Passwords must be at least 10 characters.</p>
             {% else %}
                 <p class="auth-switch">New here? <a href="{{ url_for('register') }}">Create an account</a></p>
-            {% endif %}
-            {% if android_app_available %}
-                <p class="auth-switch"><a href="{{ url_for('download_mobile_app') }}">Download the Android app</a></p>
             {% endif %}
         </section>
     </main>

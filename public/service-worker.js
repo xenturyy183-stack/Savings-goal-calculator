@@ -1,4 +1,4 @@
-const CACHE_NAME = "savings-planner-v1";
+const CACHE_NAME = "savings-planner-v2";
 const APP_SHELL = [
     "/styles.css",
     "/app.js",

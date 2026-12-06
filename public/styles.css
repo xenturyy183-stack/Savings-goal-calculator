@@ -178,6 +178,7 @@ footer span { padding: 0 4px; color: var(--orange); }
 .install-app { border: 1px solid #cfe0d3; border-radius: 8px; padding: 8px 11px; background: white; color: var(--green); font-size: .72rem; font-weight: 700; white-space: nowrap; }
 .install-app:hover { background: var(--green-soft); }
 .install-app[hidden] { display: none; }
+.install-help { margin: 10px 0; color: var(--muted); font-size: .75rem; line-height: 1.5; text-align: center; }
 .auth-shell { width: min(460px, calc(100% - 32px)); margin: 0 auto; padding: 24px 0 45px; }
 .auth-shell .topbar { height: 66px; }
 .auth-card { margin-top: 56px; padding: 30px; border: 1px solid var(--line); border-radius: 17px; background: white; box-shadow: 0 12px 35px rgba(34, 65, 48, .06); }

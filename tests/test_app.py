@@ -177,7 +177,10 @@ class SavingsPlannerTests(unittest.TestCase):
 
             apk_path.write_bytes(b"test apk")
             login_page = anonymous.get("/login")
-            self.assertIn("Download the Android app", login_page.get_data(as_text=True))
+            login_html = login_page.get_data(as_text=True)
+            self.assertIn("Install app", login_html)
+            self.assertNotIn("Download the Android app", login_html)
+            self.assertIn('data-android-apk="true"', login_html)
             login_page.close()
 
             response = anonymous.get("/download/mobile-app")
@@ -236,11 +239,14 @@ class SavingsPlannerTests(unittest.TestCase):
         login_html = login_page.get_data(as_text=True)
         self.assertIn('rel="manifest"', login_html)
         self.assertIn("Install app", login_html)
+        self.assertNotIn("Download the Android app", login_html)
+        self.assertIn('data-android-apk="true"', login_html)
         login_page.close()
 
         dashboard = self.client.get("/")
         self.assertIn("Install app", dashboard.get_data(as_text=True))
         dashboard.close()
+
     def test_vercel_requires_a_persistent_database(self):
         savings_app.app.extensions.pop("savings_database_initialized", None)
         with patch.dict(
